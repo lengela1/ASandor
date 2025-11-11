@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Angol igeidők – Képes-stílusú teszt</title>
+  <style>
+    :root{
+      /* A feltöltött képhez igazított paletta */
+      --blue:#003d85;
+      --blue-2:#115091;
+      --orange:#f39c12;
+      --bg:#f8f5f3;
+      --brick:#9b6551;
+      --text:#1f2937;
+      --muted:#475569;
+      --ok:#2e7d32;
+      --danger:#d32f2f;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, "Helvetica Neue", Arial, "Noto Sans";
+      background: var(--bg);
+      color:var(--text);
+      display:flex; align-items:center; justify-content:center;
+      padding:24px;
+    }
+    .brandbar{
+      background: linear-gradient(90deg, var(--blue), var(--blue-2));
+      color:white; padding:10px 16px; border-radius:14px 14px 0 0;
+      display:flex; align-items:center; gap:10px; font-weight:600; letter-spacing:.2px;
+      box-shadow: 0 6px 18px rgba(0,0,0,.12);
+    }
+    .brandbar .dot{width:8px;height:8px;border-radius:50%;background:var(--orange)}
+    .brandbar .sub{opacity:.9;font-weight:500}
+
+    .app{
+      width:min(900px, 100%);
+      background:white;
+      border:1px solid rgba(0,0,0,.06);
+      border-radius:14px;
+      overflow:hidden;
+      box-shadow:0 8px 28px rgba(0,0,0,.12);
+    }
+    .inner{padding:20px}
+
+    h1{font-size: clamp(20px, 2.4vw, 26px); margin:0 0 4px 0}
+    .subtle{margin:0 0 12px 0; color:var(--muted); font-size:14px}
+
+    .progress{height:10px; background:#e5e7eb; border-radius:999px; overflow:hidden; margin:12px 0 18px 0}
+    .bar{height:100%; width:0%; background: linear-gradient(90deg, var(--orange), #ffb74d); transition:width .35s ease}
+
+    .card{background:#fafafa;border:1px solid rgba(0,0,0,.06);border-radius:12px;padding:16px}
+    .hu{font-size: clamp(18px, 2.1vw, 22px); margin:0 0 6px 0; line-height:1.35}
+    .hint{color:var(--muted); font-size:13px; margin:0 0 10px 0}
+
+    .options{display:grid; gap:10px; margin-top:8px}
+    .opt{
+      display:flex; gap:10px; align-items:flex-start;
+      padding:11px 12px; border-radius:10px;
+      border:1px solid #e2e8f0; background:white; cursor:pointer;
+      transition: transform .06s ease, border-color .2s ease, background .2s ease;
+      user-select:none;
+    }
+    .opt:hover{transform: translateY(-1px); border-color:#cbd5e1}
+    .opt.correct{border-color: #43a047; background:#e9f6ec}
+    .opt.wrong{border-color: var(--danger); background:#fdecec}
+
+    .controls{display:flex; gap:10px; margin-top:14px; flex-wrap:wrap}
+    button{
+      appearance:none; border:none; cursor:pointer;
+      padding:11px 16px; border-radius:10px; font-weight:700;
+      background: linear-gradient(90deg, var(--blue), var(--blue-2)); color:white;
+      box-shadow: 0 6px 18px rgba(0,61,133,.25);
+      transition: transform .07s ease, opacity .2s ease, box-shadow .2s ease;
+    }
+    button:hover{transform: translateY(-1px)}
+    button.secondary{
+      background:white; color:var(--blue); border:1px solid #cbd5e1; box-shadow:none;
+    }
+    button.ghost{
+      background:transparent; color:var(--blue); border:1px dashed #94a3b8; box-shadow:none;
+    }
+    button:disabled{opacity:.55; cursor:not-allowed; transform:none; box-shadow:none}
+
+    .msg{ margin-top:10px; font-size:14px}
+    .msg.ok{ color:var(--ok) }
+    .msg.err{ color:var(--danger) }
+
+    .footer{margin:12px 0 2px; color:var(--muted); font-size:12px; text-align:center}
+    .score{text-align:center; padding:10px 6px 0; font-size: clamp(18px, 2vw, 22px)}
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-label="Angol igeidők gyakorló">
+    <div class="brandbar" aria-hidden="true">
+      <div class="dot"></div>
+      <div>Angol igeidők – gyakorló</div>
+      <div class="sub">Képes Géza színvilág</div>
+    </div>
+    <div class="inner">
+      <h1>Válaszd ki a helyes angol mondatot!</h1>
+      <p class="subtle">Csak helyes megoldás után léphetsz tovább. A harmadik próbálkozásnál felajánlom a megoldást.</p>
+
+      <div class="progress" aria-label="Előrehaladás">
+        <div id="bar" class="bar"></div>
+      </div>
+
+      <section id="quiz" class="card" aria-live="polite">
+        <p id="hu" class="hu">Betöltés…</p>
+        <p id="hint" class="hint"></p>
+        <div id="options" class="options"></div>
+
+        <div class="controls">
+          <button id="checkBtn" disabled>Ellenőrzés (Enter)</button>
+          <button id="nextBtn" class="secondary" disabled>Tovább (→)</button>
+          <button id="showBtn" class="ghost" style="display:none">Megoldás mutatása</button>
+          <button id="restartBtn" class="ghost" style="display:none">Újrakezdés</button>
+        </div>
+
+        <div id="msg" class="msg" role="status" aria-live="polite"></div>
+      </section>
+
+      <p class="footer">Tipp: válassz, majd üsd le az <strong>Enter</strong>-t az ellenőrzéshez, vagy a <strong>→</strong>-t a továbblépéshez (ha engedélyezett).</p>
+    </div>
+  </div>
+
+  <script>
+    // --- KÉRDÉSBANK: minden mondat alanya "Ary SaSa" -----------------
+    const BANK = [
+      { // 1 Future continuous
+        hu:"Holnap ilyenkor Ary SaSa épp a műhelyben fog szerelni.",
+        hint:"Future continuous",
+        options:[
+          "Ary SaSa fixes in the workshop this time tomorrow.",
+          "Ary SaSa will be fixing things in the workshop this time tomorrow.",
+          "Ary SaSa is fixing in the workshop this time yesterday.",
+          "Ary SaSa will have fixed in the workshop tomorrow at this time."
+        ],
+        correct:1
+      },
+      { // 2 Present simple habit + beer + Angela
+        hu:"Ary SaSa minden pénteken sört iszik a barátjával, Angelával.",
+        hint:"Present simple (habit)",
+        options:[
+          "Ary SaSa drinks beer with his friend Angela every Friday.",
+          "Ary SaSa is drinking beer with his friend Angela every Friday.",
+          "Ary SaSa has been drinking beer with his friend Angela every Friday.",
+          "Ary SaSa will drink beer with his friend Angela every Friday."
+        ],
+        correct:0
+      },
+      { // 3 Present perfect just + English
+        hu:"Ary SaSa épp most fejezte be az angoltanulást.",
+        hint:"Present perfect with 'just'",
+        options:[
+          "Ary SaSa has just finished studying English.",
+          "Ary SaSa just finishes to study English.",
+          "Ary SaSa finished just to study English.",
+          "Ary SaSa has finished his English yesterday."
+        ],
+        correct:0
+      },
+      { // 4 Past perfect + call
+        hu:"Amikor Angela felhívta, Ary SaSa már befejezte a javítást.",
+        hint:"Past perfect + past simple",
+        options:[
+          "When Angela called, Ary SaSa has already finished the repair.",
+          "When Angela had called, Ary SaSa already finished the repair.",
+          "When Angela called, Ary SaSa had already finished the repair.",
+          "When Angela calls, Ary SaSa had already finished the repair."
+        ],
+        correct:2
+      },
+      { // 5 Present perfect continuous
+        hu:"Ary SaSa két éve tanul angolul.",
+        hint:"Present perfect continuous (for)",
+        options:[
+          "Ary SaSa is learning English for two years.",
+          "Ary SaSa has learned English since two years.",
+          "Ary SaSa has been learning English for two years.",
+          "Ary SaSa has been learning English since two years."
+        ],
+        correct:2
+      },
+      { // 6 Future perfect
+        hu:"Holnapra Ary SaSa be fogja fejezni a motort a műhelyben.",
+        hint:"Future perfect (by)",
+        options:[
+          "Ary SaSa will finish the engine by tomorrow.",
+          "Ary SaSa will have finished the engine by tomorrow.",
+          "Ary SaSa is finishing the engine by tomorrow.",
+          "Ary SaSa finishes the engine by tomorrow."
+        ],
+        correct:1
+      },
+      { // 7 Past continuous + arrival
+        hu:"Ary SaSa épp sört ivott, amikor Angela megérkezett.",
+        hint:"Past continuous + past simple",
+        options:[
+          "Ary SaSa had a beer when Angela was arriving.",
+          "Ary SaSa was drinking a beer when Angela arrived.",
+          "Ary SaSa is drinking a beer when Angela arrived.",
+          "Ary SaSa has drunk a beer when Angela arrived."
+        ],
+        correct:1
+      },
+      { // 8 Present simple question
+        hu:"Szokott Ary SaSa korán kezdeni a műhelyben?",
+        hint:"Present simple (question)",
+        options:[
+          "Is Ary SaSa starting early in the workshop?",
+          "Does Ary SaSa start early in the workshop?",
+          "Has Ary SaSa started early in the workshop?",
+          "Did Ary SaSa start early usually in the workshop?"
+        ],
+        correct:1
+      },
+      { // 9 Past perfect by the time + clean workshop
+        hu:"Mire Angela megérkezett, Ary SaSa már kitakarította a műhelyt.",
+        hint:"Past perfect (by the time)",
+        options:[
+          "By the time Angela arrived, Ary SaSa cleaned the workshop.",
+          "By the time Angela had arrived, Ary SaSa had cleaned the workshop.",
+          "By the time Angela arrived, Ary SaSa had cleaned the workshop.",
+          "When Angela has arrived, Ary SaSa has cleaned the workshop."
+        ],
+        correct:2
+      },
+      { // 10 Mood when speaking
+        hu:"Ary SaSa jó kedvű lesz, amikor Angelával beszél.",
+        hint:"Present simple + future meaning (when-clause)",
+        options:[
+          "Ary SaSa gets in a good mood when he talks to Angela.",
+          "Ary SaSa will get in a good mood when he will talk to Angela.",
+          "Ary SaSa is getting a good mood when he talks to Angela.",
+          "Ary SaSa has got in a good mood when he talks to Angela."
+        ],
+        correct:0
+      },
+      { // 11 Has been a good friend for years
+        hu:"Ary SaSa Angela jó barátja már évek óta.",
+        hint:"Present perfect of 'be' (for)",
+        options:[
+          "Ary SaSa is Angela's good friend for years.",
+          "Ary SaSa has been Angela's good friend for years.",
+          "Ary SaSa has being Angela's good friend for years.",
+          "Ary SaSa was Angela's good friend for years."
+        ],
+        correct:1
+      },
+      { // 12 Since childhood know
+        hu:"Ary SaSa gyerekkora óta ismeri Angelát.",
+        hint:"Present perfect (since)",
+        options:[
+          "Ary SaSa knows Angela since childhood.",
+          "Ary SaSa has been knowing Angela since childhood.",
+          "Ary SaSa has known Angela since childhood.",
+          "Ary SaSa had known Angela since childhood."
+        ],
+        correct:2
+      },
+      { // 13 Present continuous (arrangement)
+        hu:"Jövő héten Ary SaSa nem dolgozik, angol tanfolyamra megy.",
+        hint:"Present continuous for arrangement",
+        options:[
+          "Next week Ary SaSa isn't working; he is attending an English course.",
+          "Next week Ary SaSa doesn't work; he attends an English course.",
+          "Next week Ary SaSa won't work; he attends an English course.",
+          "Next week Ary SaSa isn't work; he is attend an English course."
+        ],
+        correct:0
+      }
+    ];
+
+    // --- Állapot ------------------------------------------------------
+    let questions = [];
+    let idx = 0;
+    let score = 0;
+    let attempts = 0;
+    let locked = false;
+
+    const el = s => document.querySelector(s);
+    const bar = el('#bar');
+    const hu = el('#hu');
+    const hint = el('#hint');
+    const optionsWrap = el('#options');
+    const checkBtn = el('#checkBtn');
+    const nextBtn = el('#nextBtn');
+    const showBtn = el('#showBtn');
+    const restartBtn = el('#restartBtn');
+    const msg = el('#msg');
+
+    // --- Segédfüggvények --------------------------------------------
+    const shuffle = (arr) => {
+      const a = arr.slice();
+      for (let i=a.length-1;i>0;i--){
+        const j = Math.floor(Math.random()*(i+1));
+        [a[i],a[j]] = [a[j],a[i]];
+      }
+      return a;
+    };
+
+    function init(){
+      questions = shuffle(BANK);
+      idx = 0; score = 0; attempts = 0; locked = false;
+      msg.textContent = '';
+      restartBtn.style.display = 'none';
+      showBtn.style.display = 'none';
+      nextBtn.disabled = true;
+      render();
+      updateProgress();
+    }
+
+    function updateProgress(){
+      const pct = (idx / questions.length) * 100;
+      bar.style.width = `${pct}%`;
+    }
+
+    function render(){
+      const q = questions[idx];
+      hu.textContent = q.hu;
+      hint.textContent = q.hint ? `Igeidő/kapaszkodó: ${q.hint}` : '';
+      msg.textContent = '';
+      attempts = 0; locked = false;
+      checkBtn.disabled = true;
+      nextBtn.disabled = true;
+      showBtn.style.display = 'none';
+
+      optionsWrap.innerHTML = '';
+      q.options.forEach((opt,i)=>{
+        const row = document.createElement('label');
+        row.className = 'opt';
+        row.setAttribute('tabindex','0');
+        row.innerHTML = `<input type="radio" name="opt" value="${i}" /> <span>${opt}</span>`;
+        row.addEventListener('click', ()=>{
+          if(locked) return;
+          row.querySelector('input').checked = true;
+          checkBtn.disabled = false;
+        });
+        row.addEventListener('keydown', (e)=>{
+          if(locked) return;
+          if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); row.click(); }
+        });
+        optionsWrap.appendChild(row);
+      });
+    }
+
+    function getSelected(){
+      const sel = optionsWrap.querySelector('input[name="opt"]:checked');
+      return sel ? parseInt(sel.value,10) : null;
+    }
+
+    function mark(correctIndex, chosenIndex){
+      const rows = [...optionsWrap.querySelectorAll('.opt')];
+      rows.forEach((row, i)=>{
+        row.classList.remove('wrong','correct');
+        if(i === correctIndex) row.classList.add('correct');
+        if(chosenIndex !== null && i === chosenIndex && i !== correctIndex) {
+          row.classList.add('wrong');
+        }
+      });
+    }
+
+    function check(){
+      if(locked) return;
+      const q = questions[idx];
+      const sel = getSelected();
+      if(sel === null){
+        msg.textContent = 'Válassz egy lehetőséget!';
+        msg.className = 'msg err';
+        return;
+      }
+      if(sel === q.correct){
+        score++;
+        msg.textContent = 'Helyes! Szép munka.';
+        msg.className = 'msg ok';
+        mark(q.correct, sel);
+        nextBtn.disabled = false;
+        checkBtn.disabled = true;
+        locked = true;
+      } else {
+        attempts++;
+        mark(q.correct, sel);
+        msg.textContent = attempts < 3
+          ? `Nem egészen. Próbáld újra! (${attempts}/3)`
+          : `Harmadik próbálkozás volt. Megnéznéd a megoldást?`;
+        msg.className = 'msg err';
+        if(attempts >= 3){
+          showBtn.style.display = 'inline-block';
+          showBtn.focus();
+        }
+      }
+    }
+
+    function showSolution(){
+      const q = questions[idx];
+      locked = true;
+      mark(q.correct, null);
+      msg.innerHTML = `Megoldás: <strong>"${q.options[q.correct]}"</strong>.`;
+      msg.className = 'msg ok';
+      const note = document.createElement('div');
+      note.className = 'msg';
+      note.style.marginTop = '6px';
+      note.style.color = 'var(--brick)';
+      note.textContent = 'Tovább léphetsz, de ez a kérdés nem ad pontot.';
+      msg.appendChild(note);
+      nextBtn.disabled = false;
+      checkBtn.disabled = true;
+      showBtn.style.display = 'none';
+    }
+
+    function next(){
+      if(idx < questions.length - 1){
+        idx++;
+        updateProgress();
+        render();
+      } else {
+        finish();
+      }
+    }
+
+    function finish(){
+      bar.style.width = '100%';
+      const total = questions.length;
+      const pct = Math.round((score/total)*100);
+      const praise = (()=>{
+        if (pct === 100) return "Fantastic!";
+        if (pct >= 80) return "Great job!";
+        if (pct >= 50) return "You can do it!";
+        return "Better luck next time!";
+      })();
+
+      const summary = `
+        <div class="score">
+          <div><strong>Eredményed:</strong> ${score} / ${total} (${pct}%)</div>
+          <div style="margin-top:8px; font-size:22px; color:var(--blue)">${praise}</div>
+        </div>
+      `;
+
+      hu.innerHTML = "Végeztél a teszttel! 🎉";
+      hint.textContent = '';
+      optionsWrap.innerHTML = summary;
+      msg.textContent = '';
+      nextBtn.disabled = true;
+      checkBtn.disabled = true;
+      showBtn.style.display = 'none';
+      restartBtn.style.display = 'inline-block';
+      restartBtn.focus();
+    }
+
+    // Események
+    document.querySelector('#checkBtn').addEventListener('click', check);
+    document.querySelector('#nextBtn').addEventListener('click', next);
+    document.querySelector('#showBtn').addEventListener('click', showSolution);
+    document.querySelector('#restartBtn').addEventListener('click', init);
+
+    // Gyorsbillentyűk
+    document.addEventListener('keydown', (e)=>{
+      if(e.key === 'Enter' && !checkBtn.disabled){ e.preventDefault(); check(); }
+      if(e.key === 'ArrowRight' && !nextBtn.disabled){ e.preventDefault(); next(); }
+    });
+
+    // Start
+    init();
+  </script>
+</body>
+</html>
